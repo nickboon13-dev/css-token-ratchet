@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // css-token-ratchet: no CSS file may contain MORE raw colours or raw font sizes than its recorded baseline.
-import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { join, relative, basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -76,4 +76,4 @@ export function run(argv, log = console.log) {
   return bad ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) process.exit(run(process.argv.slice(2)));
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) process.exit(run(process.argv.slice(2)));
