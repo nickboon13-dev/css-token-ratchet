@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// css-token-ratchet: no CSS file may contain MORE raw colours or raw font sizes than its recorded baseline.
+// css-token-ratchet: no CSS file may contain MORE raw token values than its recorded baseline.
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { join, relative, basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,14 +15,28 @@ const USAGE = `Usage: css-token-ratchet [dir] [options]
 
 Exit code 0: nothing got worse. Exit code 1: a file has more raw values than its baseline.`;
 
+const KINDS = ['colour', 'font-size', 'spacing', 'border-radius', 'box-shadow'];
+
 const strip = css => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/g, 'url()');
+
+function pushPropHits(hits, css, re, kind) {
+  for (const m of css.matchAll(re)) {
+    const val = m[1].trim();
+    if (/\d/.test(val) && !/var\(/.test(val) && !/^(?:0|auto)(?:\s+(?:0|auto))*$/.test(val)) {
+      hits.push({ kind, value: val });
+    }
+  }
+}
 
 export function scan(css) {
   const hits = [];
   css = strip(css);
   for (const m of css.matchAll(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g)) hits.push({ kind: 'colour', value: m[0] });
   for (const m of css.matchAll(/\b(?:rgba?|hsla?)\([^)]*\)/g)) hits.push({ kind: 'colour', value: m[0] });
-  for (const m of css.matchAll(/font-size\s*:\s*([^;}]+)/g)) if (/\d/.test(m[1]) && !/var\(/.test(m[1])) hits.push({ kind: 'font-size', value: m[1].trim() });
+  pushPropHits(hits, css, /\bfont-size\s*:\s*([^;}]+)/g, 'font-size');
+  pushPropHits(hits, css, /\b(?:padding|margin|gap)\s*:\s*([^;}]+)/g, 'spacing');
+  pushPropHits(hits, css, /\bborder-radius\s*:\s*([^;}]+)/g, 'border-radius');
+  pushPropHits(hits, css, /\bbox-shadow\s*:\s*([^;}]+)/g, 'box-shadow');
   return hits;
 }
 
@@ -55,21 +69,24 @@ export function run(argv, log = console.log) {
   const counts = {}, details = {};
   for (const f of files) {
     const h = scan(readFileSync(join(dir, f), 'utf8'));
-    counts[f] = { colour: h.filter(x => x.kind === 'colour').length, 'font-size': h.filter(x => x.kind === 'font-size').length };
+    counts[f] = Object.fromEntries(KINDS.map(k => [k, h.filter(x => x.kind === k).length]));
     details[f] = h;
   }
   if (opt.update) { writeFileSync(baselinePath, JSON.stringify(counts, null, 2) + '\n'); log(`baseline written to ${opt.baseline} (${files.length} files)`); return 0; }
   const base = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : {};
   let bad = 0, legacy = 0;
   for (const f of files) {
-    const b = base[f] || { colour: 0, 'font-size': 0 }, c = counts[f];
-    for (const kind of ['colour', 'font-size']) {
+    const hasFile = Object.hasOwn(base, f);
+    const b = base[f] || {}, c = counts[f];
+    for (const kind of KINDS) {
       legacy += c[kind];
-      if (c[kind] > b[kind]) {
+      if (hasFile && b[kind] === undefined) continue;
+      const baseCount = hasFile ? b[kind] : 0;
+      if (c[kind] > baseCount) {
         bad++;
-        log(`FAIL ${f}: ${c[kind]} raw ${kind} value(s), baseline ${b[kind]}. Latest:`);
-        details[f].filter(x => x.kind === kind).slice(-(c[kind] - b[kind])).forEach(x => log(`    ${x.value}`));
-      } else if (c[kind] < b[kind]) log(`note ${f}: raw ${kind} values went down (${b[kind]} -> ${c[kind]}); run with --update to lock it in.`);
+        log(`FAIL ${f}: ${c[kind]} raw ${kind} value(s), baseline ${baseCount}. Latest:`);
+        details[f].filter(x => x.kind === kind).slice(-(c[kind] - baseCount)).forEach(x => log(`    ${x.value}`));
+      } else if (c[kind] < baseCount) log(`note ${f}: raw ${kind} values went down (${baseCount} -> ${c[kind]}); run with --update to lock it in.`);
     }
   }
   log(bad ? `css-token-ratchet: ${bad} problem(s)` : `css-token-ratchet: OK (no new raw values; ${legacy} in total across ${files.length} files)`);

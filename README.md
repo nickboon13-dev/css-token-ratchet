@@ -1,6 +1,6 @@
 # css-token-ratchet
 
-A tiny check for design systems: **no CSS file may gain raw colours or raw font sizes.** You keep your values in a token file (CSS custom properties), and this tool fails when someone writes `#f0390a` or `font-size: 14px` in another file instead of `var(--accent)` or `var(--fs-1)`.
+A tiny check for design systems: **no CSS file may gain raw colours, font sizes, spacing, radii, or shadows.** You keep your values in a token file (CSS custom properties), and this tool fails when someone writes `#f0390a` or `font-size: 14px` in another file instead of `var(--accent)` or `var(--fs-1)`.
 
 It is a *ratchet*, not a strict lint. Existing raw values are recorded once in a baseline; after that a file may only keep or lower its count. That lets you adopt it on a project that already has legacy values, without fixing everything first.
 
@@ -43,9 +43,9 @@ The step fails when a file has more raw values than the committed baseline. Comm
 ## What counts as a raw value
 
 - Hex colours (`#fff`, `#ffffff`, `#ffffff80`), `rgb()`, `rgba()`, `hsl()`, `hsla()`
-- `font-size` declarations with a number and no `var(...)`, such as `14px`, `1.2rem` or `clamp(1rem, 2vw, 2rem)`
+- `font-size`, `padding`, `margin`, `gap`, `border-radius`, and `box-shadow` declarations with a number and no `var(...)` (unitless `0` / `auto` is ignored)
 
-Comments and `url(...)` contents are ignored. A value that uses `var(...)` anywhere, such as `calc(var(--fs) + 2px)`, is treated as tokenised. Only colours and font sizes are checked; spacing, radii and shadows are not (yet).
+Comments and `url(...)` contents are ignored. A value that uses `var(...)` anywhere, such as `calc(var(--fs) + 2px)`, is treated as tokenised. If an older `.token-baseline.json` is missing one of the newer kinds for a file, that kind is skipped until `--update` is run.
 
 ## Limits
 
