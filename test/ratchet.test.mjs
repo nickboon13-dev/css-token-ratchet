@@ -47,3 +47,24 @@ test('unknown option and missing folder return 2', () => {
   assert.equal(run(['--nope'], quiet), 2);
   assert.equal(run(['/does/not/exist'], quiet), 2);
 });
+
+test('scan counts raw spacing, border-radius and box-shadow, ignores var() and zero/none', () => {
+  const css = `
+    .card { padding: 16px 24px; margin: 0 auto; gap: 8px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .ok { padding: var(--s-4); margin: var(--s-2); gap: var(--s-1); border-radius: var(--r-1); box-shadow: none; }
+  `;
+  const h = scan(css);
+  assert.equal(h.filter(x => x.kind === 'spacing').length, 2);
+  assert.equal(h.filter(x => x.kind === 'border-radius').length, 1);
+  assert.equal(h.filter(x => x.kind === 'box-shadow').length, 1);
+});
+
+test('old baseline missing new kinds treats them as not tracked yet', () => {
+  const d = project({
+    '.token-baseline.json': JSON.stringify({ 'a.css': { colour: 1, 'font-size': 0 } }),
+    'a.css': 'a{color:#fff;padding:12px;border-radius:4px;box-shadow:0 1px 2px currentColor}',
+  });
+  assert.equal(run([d], quiet), 0);
+  writeFileSync(join(d, 'a.css'), 'a{color:#fff;color:#000;padding:12px;border-radius:4px;box-shadow:0 1px 2px currentColor}');
+  assert.equal(run([d], quiet), 1);
+});
