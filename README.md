@@ -28,6 +28,18 @@ Or clone the repo and run `node cli.mjs <folder> ...`.
 
 Exit code `0` when nothing got worse, `1` when a file has more raw values than its baseline, `2` for a wrong option or folder.
 
+## GitHub Action
+
+```yaml
+- uses: actions/checkout@v4
+- uses: nickboon13-dev/css-token-ratchet@main
+  with:
+    path: src
+    allow: tokens.css
+```
+
+The step fails when a file has more raw values than the committed baseline. Commit `.token-baseline.json` (created with `--update`) first.
+
 ## What counts as a raw value
 
 - Hex colours (`#fff`, `#ffffff`, `#ffffff80`), `rgb()`, `rgba()`, `hsl()`, `hsla()`
@@ -51,4 +63,4 @@ npm test
 
 Extracted from the checks used on [boons.design](https://boons.design), where the same logic guards one token file. On that site's own CSS the two give identical counts.
 
-MIT licence, © 2026 Nick Boon (Boons.design). Issues and suggestions welcome.
+MIT licence, © 2026 Nick Boon (Boons.design). See [CONTRIBUTING.md](CONTRIBUTING.md); issues and suggestions welcome.

@@ -1,0 +1,23 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fixture project
+        run: |
+          mkdir -p /tmp/fx && printf 'a{color:#fff}' > /tmp/fx/a.css
+          node cli.mjs /tmp/fx --update
+      - name: The action passes when nothing got worse
+        uses: ./
+        with:
+          path: /tmp/fx

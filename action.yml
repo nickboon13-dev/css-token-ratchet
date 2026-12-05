@@ -1,0 +1,29 @@
+name: CSS token ratchet
+description: Fail when a CSS file gains raw colours or font sizes compared with its recorded baseline.
+author: Nick Boon (Boons.design)
+inputs:
+  path:
+    description: Folder to scan
+    default: "."
+  allow:
+    description: Comma-separated token files that may declare raw values
+    default: ""
+  ext:
+    description: Comma-separated file extensions to scan
+    default: "css"
+  baseline:
+    description: Baseline file, relative to the scanned folder
+    default: ".token-baseline.json"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        IN_PATH: ${{ inputs.path }}
+        IN_ALLOW: ${{ inputs.allow }}
+        IN_EXT: ${{ inputs.ext }}
+        IN_BASELINE: ${{ inputs.baseline }}
+      run: |
+        args=("$IN_PATH" --ext "$IN_EXT" --baseline "$IN_BASELINE")
+        if [ -n "$IN_ALLOW" ]; then args+=(--allow "$IN_ALLOW"); fi
+        node "${{ github.action_path }}/cli.mjs" "${args[@]}"
