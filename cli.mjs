@@ -19,6 +19,13 @@ const strip = css => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\([^)]*\)/
 
 export function scan(css) {
   const hits = [];
+  // A deliberate raw value can opt out: /* token-ratchet-ignore */ on its
+  // own line or the line above removes that line from the scan.
+  const ignore = /\/\*\s*token-ratchet-ignore\s*\*\//;
+  const lines = css.split('\n');
+  css = lines
+    .map((line, i) => (ignore.test(line) || (i > 0 && ignore.test(lines[i - 1])) ? '' : line))
+    .join('\n');
   css = strip(css);
   for (const m of css.matchAll(/#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![0-9a-zA-Z_-])/g)) hits.push({ kind: 'colour', value: m[0] });
   for (const m of css.matchAll(/\b(?:rgba?|hsla?)\([^)]*\)/g)) hits.push({ kind: 'colour', value: m[0] });
