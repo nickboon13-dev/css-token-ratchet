@@ -47,10 +47,13 @@ The step fails when a file has more raw values than the committed baseline. Comm
 
 Comments and `url(...)` contents are ignored. A value that uses `var(...)` anywhere, such as `calc(var(--fs) + 2px)`, is treated as tokenised. Only colours and font sizes are checked; spacing, radii and shadows are not (yet).
 
+A deliberate raw value can opt out with `/* token-ratchet-ignore */` on the same line or the line above it.
+
 ## Limits
 
 - It reads CSS text; it does not resolve imports, preprocessors or CSS-in-JS. For Sass use `--ext scss`, and expect false positives from variables defined in Sass itself.
 - A hex-looking string inside `content: "..."` counts as a colour.
+- `/* token-ratchet-ignore */` exempts its own line and the next line only, so a multi-line declaration needs the marker on the line holding the raw value.
 - File moves reset a file to zero baseline: move the baseline entry too.
 
 ## Test
