@@ -47,3 +47,15 @@ test('unknown option and missing folder return 2', () => {
   assert.equal(run(['--nope'], quiet), 2);
   assert.equal(run(['/does/not/exist'], quiet), 2);
 });
+
+test('token-ratchet-ignore exempts its line and the next line', () => {
+  const css = [
+    'a{color:#fff} /* token-ratchet-ignore */',
+    '/* token-ratchet-ignore */',
+    'b{font-size:14px}',
+    'c{color:#000}',
+  ].join('\n');
+  const hits = scan(css);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].value, '#000');
+});
