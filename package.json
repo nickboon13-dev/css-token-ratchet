@@ -1,0 +1,13 @@
+{
+  "name": "css-token-ratchet",
+  "version": "0.1.0",
+  "description": "A ratchet for design tokens: no CSS file may gain raw colours or font sizes.",
+  "type": "module",
+  "bin": { "css-token-ratchet": "cli.mjs" },
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "author": "Nick Boon (Boons.design)",
+  "repository": "github:nickboon13-dev/css-token-ratchet",
+  "keywords": ["css", "design-tokens", "lint", "design-system"]
+}
